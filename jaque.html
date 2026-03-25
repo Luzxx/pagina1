@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Detector de Estado - Jaque Legal</title>
+
+<style>
+body{
+    font-family: Arial, sans-serif;
+    background:#f2f4f7;
+    margin:0;
+    padding:30px;
+}
+.container{
+    max-width:900px;
+    margin:auto;
+    background:white;
+    padding:25px;
+    border-radius:12px;
+    box-shadow:0 4px 15px rgba(0,0,0,0.08);
+}
+h1{margin-top:0;font-size:20px}
+textarea{
+    width:100%;
+    min-height:220px;
+    padding:12px;
+    border-radius:8px;
+    border:1px solid #ccc;
+    resize:vertical;
+    font-size:14px;
+}
+button{
+    padding:10px 18px;
+    border:none;
+    border-radius:8px;
+    cursor:pointer;
+    font-weight:bold;
+    margin-right:10px;
+}
+.detect{background:#1f2937;color:white}
+.clear{background:#e5e7eb}
+.copy{background:#2563eb;color:white}
+.result{margin-top:20px}
+.badge{
+    display:inline-block;
+    padding:6px 12px;
+    background:#e0e7ff;
+    border-radius:20px;
+    font-weight:bold;
+}
+.obs{
+    margin-top:10px;
+    background:#f9fafb;
+    padding:10px;
+    border-radius:8px;
+    border:1px solid #ddd;
+    min-height:60px;
+    white-space:pre-wrap;
+}
+</style>
+</head>
+<body>
+
+<div class="container">
+<h1>Detector de Estado - Jaque Legal</h1>
+
+<label><b>Pegá el email:</b></label>
+<textarea id="email"></textarea>
+<br><br>
+
+<button class="detect" onclick="detectar()">Detectar</button>
+<button class="clear" onclick="limpiar()">Limpiar</button>
+<button class="copy" onclick="copiar()">Copiar resultado</button>
+
+<div class="result">
+<br>
+<strong>Estado sugerido:</strong>
+<span class="badge" id="estado">—</span>
+
+<br><br>
+<strong>Observación sugerida:</strong>
+<div class="obs" id="observacion"></div>
+</div>
+</div>
+
+<script>
+
+function hoy(){
+    const d = new Date();
+    return d.toISOString().split('T')[0];
+}
+
+function normalizar(texto){
+    return texto.toLowerCase()
+        .replaceAll("á","a")
+        .replaceAll("é","e")
+        .replaceAll("í","i")
+        .replaceAll("ó","o")
+        .replaceAll("ú","u")
+        .replaceAll("ñ","n");
+}
+
+function detectar(){
+
+    let email = document.getElementById("email").value;
+    let texto = normalizar(email);
+
+    let estado = "SOLICITUD PRESENTADA";
+    let observacion = hoy() + " En espera de respuesta administrativa.";
+
+    // LEXNET
+    if(texto.includes("lexnet") || texto.includes("justificante de presentacion") || texto.includes("demanda presentada")){
+        estado = "LEXNET";
+        observacion = hoy() + " Demanda presentada por Lexnet.";
+    }
+
+    // JUICIO
+    else if(texto.includes("fecha del juicio") || texto.includes("senalamiento") || texto.includes("decreto de admision") || texto.includes("admision a tramite")){
+        estado = "JUICIO";
+        observacion = hoy() + " Fecha de juicio/decreto de admisión recibida.";
+    }
+
+    // ABOGADO
+    else if(
+        texto.includes("agotada la via administrativa") ||
+        texto.includes("procedemos a iniciar el procedimiento judicial") ||
+        texto.includes("iniciar el procedimiento judicial") ||
+        texto.includes("se inicia el procedimiento judicial") ||
+        texto.includes("presentacion de la demanda") ||
+        texto.includes("plazo de 45 dias") ||
+        texto.includes("agotada la via extrajudicial")
+    ){
+        estado = "ABOGADO";
+        observacion = hoy() + " Agotada vía administrativa. Pasa a ABOGADO (preparación de demanda).";
+    }
+
+    // RECLAMACIÓN PRESENTADA
+    else if(texto.includes("reclamacion presentada") || texto.includes("se ha presentado la reclamacion")){
+        estado = "RECLAMACIÓN PRESENTADA";
+        observacion = hoy() + " Reclamación administrativa presentada.";
+    }
+
+    // PENDIENTE PARA RECLAMAR
+    else if(texto.includes("plazo de 90 dias") || texto.includes("silencio de la administracion")){
+        estado = "PENDIENTE PARA RECLAMAR";
+        observacion = hoy() + " Plazo solicitud (90 días) sin respuesta. Pendiente para reclamar.";
+    }
+
+    document.getElementById("estado").innerText = estado;
+    document.getElementById("observacion").innerText = observacion;
+}
+
+function limpiar(){
+    document.getElementById("email").value = "";
+    document.getElementById("estado").innerText = "—";
+    document.getElementById("observacion").innerText = "";
+}
+
+function copiar(){
+    let texto = "Estado: " + document.getElementById("estado").innerText +
+                "\nObservación: " + document.getElementById("observacion").innerText;
+    navigator.clipboard.writeText(texto);
+    alert("Copiado ✅");
+}
+
+</script>
+</body>
+</html>
